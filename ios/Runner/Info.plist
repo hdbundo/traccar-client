@@ -55,7 +55,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Location required when app is in use</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Motion permission helps detect when device in in-motion</string>
+	<string>Motion permission helps detect when device is in motion</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

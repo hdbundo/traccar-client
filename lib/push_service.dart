@@ -51,13 +51,20 @@ class PushService {
     final id = Preferences.instance.getString(Preferences.id);
     final url = Preferences.instance.getString(Preferences.url);
     if (id == null || url == null) return;
+    final client = HttpClient();
     try {
-      final request = await HttpClient().postUrl(Uri.parse(url));
+      final request = await client.postUrl(Uri.parse(url));
       request.headers.contentType = ContentType.parse('application/x-www-form-urlencoded');
       request.write('id=${Uri.encodeComponent(id)}&notificationToken=${Uri.encodeComponent(token)}');
-      await request.close();
+      final response = await request.close();
+      await response.drain<void>();
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        developer.log('Failed to upload token: HTTP ${response.statusCode}');
+      }
     } catch (error) {
       developer.log('Failed to upload token', error: error);
+    } finally {
+      client.close();
     }
   }
 }

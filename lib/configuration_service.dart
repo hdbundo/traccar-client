@@ -15,7 +15,10 @@ class ConfigurationService {
 
   static Future<void> applyParameters(Map<String, dynamic> parameters, {String? url}) async {
     if (url != null) {
-      await Preferences.instance.setString(Preferences.url, url);
+      final parsedUrl = Uri.tryParse(url);
+      if (parsedUrl != null && parsedUrl.host.isNotEmpty && (parsedUrl.scheme == 'http' || parsedUrl.scheme == 'https')) {
+        await Preferences.instance.setString(Preferences.url, url);
+      }
     }
     await _applyStringParameter(parameters, Preferences.id);
     await _applyStringParameter(parameters, Preferences.accuracy);
@@ -41,8 +44,11 @@ class ConfigurationService {
   static Future<void> _applyIntParameter(
       Map<String, dynamic> parameters, String key) async {
     final raw = parameters[key];
-    final value = raw is int ? raw : int.tryParse(raw?.toString() ?? '');
-    if (value != null) {
+    int? value = raw is int ? raw : int.tryParse(raw?.toString() ?? '');
+    if (value != null && value >= 0) {
+      if (key == Preferences.heartbeat && value > 0 && value < 60) {
+        value = 60;
+      }
       await Preferences.instance.setInt(key, value);
     }
   }

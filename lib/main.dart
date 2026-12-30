@@ -46,7 +46,8 @@ class MainApp extends StatefulWidget {
 }
 
 class _MainAppState extends State<MainApp> {
-  RateMyApp rateMyApp = RateMyApp(minDays: 0, minLaunches: 0);
+  RateMyApp rateMyApp = RateMyApp(minDays: 7, minLaunches: 10);
+  StreamSubscription<Uri>? _linkSubscription;
 
   @override
   void initState() {
@@ -61,8 +62,14 @@ class _MainAppState extends State<MainApp> {
     });
   }
 
+  @override
+  void dispose() {
+    _linkSubscription?.cancel();
+    super.dispose();
+  }
+
   Future<void> _initLinks() async {
-    AppLinks().uriLinkStream.listen(_handleUri);
+    _linkSubscription = AppLinks().uriLinkStream.listen(_handleUri);
   }
 
   Future<void> _handleUri(Uri uri) async {

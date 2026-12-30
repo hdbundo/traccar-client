@@ -30,8 +30,8 @@ class _QrCodeScreenState extends State<QrCodeScreen> {
 
   void _onDetect(BarcodeCapture capture) async {
     if (_scanned) return;
-    final barcode = capture.barcodes.first;
-    final rawValue = barcode.rawValue;
+    final barcode = capture.barcodes.firstOrNull;
+    final rawValue = barcode?.rawValue;
     if (rawValue == null) return;
     final uri = Uri.tryParse(rawValue);
     if (uri == null || uri.scheme.isEmpty) return;

@@ -178,6 +178,7 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   onPressed: () async {
                     if (await PasswordService.authenticate(context) && mounted) {
                       await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                      if (!mounted) return;
                       setState(() {});
                     }
                   },
