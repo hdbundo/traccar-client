@@ -1,7 +1,8 @@
+import 'dart:developer' as developer;
 import 'dart:io';
 
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:traccar_client/main.dart';
 import 'package:traccar_client/password_service.dart';
 import 'package:traccar_client/preferences.dart';
@@ -15,10 +16,10 @@ class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
   @override
-  State<MainScreen> createState() => _MainScreenState();
+  State<MainScreen> createState() => MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
+class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   bool trackingEnabled = false;
 
   @override
@@ -48,6 +49,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       trackingEnabled = tracking;
     });
   }
+
+  void refresh() => setState(() {});
 
   Widget _buildTrackingCard() {
     return Card(
@@ -80,8 +83,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               onChanged: (bool value) async {
                 if (await PasswordService.authenticate(context) && mounted) {
                   if (value) {
-                    FirebaseCrashlytics.instance.log('tracking_toggle_start');
-                    final started = await GeolocationService.tracker.start(Preferences.buildConfig());
+                    developer.log('tracking_toggle_start');
+                    var started = false;
+                    try {
+                      await GeolocationService.tracker.start();
+                      started = true;
+                    } on PlatformException {
+                      // permission denied or startup error
+                    }
                     if (!mounted) return;
                     if (!started) {
                       messengerKey.currentState?.showSnackBar(
@@ -93,7 +102,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     }
                     setState(() => trackingEnabled = started);
                   } else {
-                    FirebaseCrashlytics.instance.log('tracking_toggle_stop');
+                    developer.log('tracking_toggle_stop');
                     await GeolocationService.tracker.stop();
                     if (mounted) setState(() => trackingEnabled = false);
                   }
@@ -101,14 +110,33 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               },
             ),
             const SizedBox(height: 8),
-            OverflowBar(
+            Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 FilledButton.tonal(
                   onPressed: () async {
-                    await GeolocationService.tracker.requestPosition(Preferences.buildConfig());
+                    try {
+                      await GeolocationService.tracker.requestPosition();
+                    } on PlatformException {
+                      // permission denied or location error
+                    }
                   },
                   child: Text(AppLocalizations.of(context)!.locationButton),
+                ),
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                    foregroundColor: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
+                  onPressed: () async {
+                    try {
+                      await GeolocationService.tracker.requestPosition(alarm: 'sos');
+                    } on PlatformException {
+                      // permission denied or location error
+                    }
+                  },
+                  child: Text(AppLocalizations.of(context)!.sosAction),
                 ),
                 FilledButton.tonal(
                   onPressed: () {
@@ -142,13 +170,15 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               subtitle: Text(Preferences.instance.getString(Preferences.url) ?? ''),
             ),
             const SizedBox(height: 8),
-            OverflowBar(
+            Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 FilledButton.tonal(
                   onPressed: () async {
                     if (await PasswordService.authenticate(context) && mounted) {
                       await Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()));
+                      if (!mounted) return;
                       setState(() {});
                     }
                   },

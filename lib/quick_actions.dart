@@ -1,11 +1,12 @@
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/material.dart';
+import 'dart:developer' as developer;
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:quick_actions/quick_actions.dart';
 
 import 'geolocation_service.dart';
 import 'l10n/app_localizations.dart';
-import 'preferences.dart';
+import 'password_service.dart';
 
 class QuickActionsInitializer extends StatefulWidget {
   const QuickActionsInitializer({super.key});
@@ -21,17 +22,25 @@ class _QuickActionsInitializerState extends State<QuickActionsInitializer> {
   void initState() {
     super.initState();
     quickActions.initialize((shortcutType) async {
-      FirebaseCrashlytics.instance.log('quick_action: $shortcutType');
-      switch (shortcutType) {
-        case 'start':
-          await GeolocationService.tracker.start(Preferences.buildConfig());
-        case 'stop':
-          await GeolocationService.tracker.stop();
-        case 'sos':
-          await GeolocationService.tracker.requestPosition(Preferences.buildConfig());
+      developer.log('quick_action: $shortcutType');
+      if (shortcutType == 'start' || shortcutType == 'stop') {
+        await WidgetsBinding.instance.endOfFrame;
+        if (!mounted || !await PasswordService.authenticate(context) || !mounted) return;
+      }
+      try {
+        switch (shortcutType) {
+          case 'start':
+            await GeolocationService.tracker.start();
+          case 'stop':
+            await GeolocationService.tracker.stop();
+          case 'sos':
+            await GeolocationService.tracker.requestPosition(alarm: 'sos');
+        }
+      } on PlatformException {
+        // permission denied or startup error
       }
       if (mounted) {
-        FirebaseCrashlytics.instance.log('quick_action_exit');
+        developer.log('quick_action_exit');
         SystemNavigator.pop();
       }
     });

@@ -1,7 +1,7 @@
 name: traccar_client
 description: "Traccar Client"
 publish_to: 'none'
-version: 9.7.20+137
+version: 10.3.1+170
 
 environment:
   sdk: ^3.7.2
@@ -12,20 +12,22 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: any
-  traccar_client_sdk: ^0.0.14
+  traccar_client_sdk: ^1.1.5
   shared_preferences: ^2.5.5
-  firebase_core: ^4.9.0
-  firebase_messaging: ^16.2.2
-  firebase_analytics: ^12.4.1
-  firebase_crashlytics: ^5.2.2
-  quick_actions: ^1.1.0
-  rate_my_app: ^2.4.0
-  shared_preferences_android: ^2.4.23
-  mobile_scanner: ^7.2.0
-  flutter_secure_storage: ^10.2.0
+  firebase_core: ^5.0.0
+  firebase_messaging: ^17.0.0
+  firebase_analytics: ^13.0.0
+  firebase_crashlytics: ^6.0.0
+  quick_actions: ^1.1.1
+  rate_my_app: ^3.0.0
+  shared_preferences_android: ^2.5.3
+  mobile_scanner: ^7.4.2
+  flutter_secure_storage: ^11.2.0
   app_links: ^7.0.0
-  app_settings: ^7.0.0
-  share_plus: ^13.1.0
+  app_settings: ^9.0.0
+  share_plus: ^13.3.1
+  managed_configurations: ^1.2.0
+  material_ui: ^1.13.0
 
 dev_dependencies:
   flutter_test:

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:traccar_client/main.dart';
 import 'package:traccar_client/password_service.dart';
@@ -34,29 +34,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ? Preferences.instance.getInt(key)?.toString() ?? '0'
         : Preferences.instance.getString(key) ?? '';
 
-    final controller = TextEditingController(text: initialValue);
     final errorMessage = AppLocalizations.of(context)!.invalidValue;
 
     final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        title: Text(title),
-        content: TextField(
-          controller: controller,
-          keyboardType: isInt ? TextInputType.number : TextInputType.text,
-          inputFormatters: isInt ? [FilteringTextInputFormatter.digitsOnly] : [],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context)!.cancelButton),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: Text(AppLocalizations.of(context)!.saveButton),
-          ),
-        ],
+      builder: (context) => _TextInputDialog(
+        title: title,
+        initialValue: initialValue,
+        isInt: isInt,
       ),
     );
 
@@ -69,43 +54,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       }
       if (isInt) {
-        final intValue = int.tryParse(result);
+        int? intValue = int.tryParse(result);
         if (intValue != null) {
+          if (key == Preferences.heartbeat && intValue > 0 && intValue < 60) {
+            intValue = 60; // minimum heartbeat is 60 seconds
+          }
           await Preferences.instance.setInt(key, intValue);
         }
       } else {
         await Preferences.instance.setString(key, result);
       }
-      await GeolocationService.restartIfTracking();
+      await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+      if (!mounted) return;
       setState(() {});
     }
   }
 
   Future<void> _changePassword() async {
-    final controller = TextEditingController();
-    final result = await showDialog<bool>(
+    final result = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        scrollable: true,
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(labelText: AppLocalizations.of(context)!.passwordLabel),
-          obscureText: true,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppLocalizations.of(context)!.cancelButton),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppLocalizations.of(context)!.saveButton),
-          ),
-        ],
+      builder: (context) => _TextInputDialog(
+        labelText: AppLocalizations.of(context)!.passwordLabel,
+        obscureText: true,
       ),
     );
-    if (result == true) {
-      await PasswordService.setPassword(controller.text);
+    if (result != null) {
+      await PasswordService.setPassword(result);
     }
   }
 
@@ -146,7 +120,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
         if (selectedAccuracy != null) {
           await Preferences.instance.setString(Preferences.accuracy, selectedAccuracy);
-          await GeolocationService.restartIfTracking();
+          await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+          if (!mounted) return;
           setState(() {});
         }
       },
@@ -165,6 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => const QrCodeScreen()));
+              if (!mounted) return;
               setState(() {});
             },
           ),
@@ -180,6 +156,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildListTile(AppLocalizations.of(context)!.intervalLabel, Preferences.interval, true),
           if (isHighestAccuracy)
             _buildListTile(AppLocalizations.of(context)!.angleLabel, Preferences.angle, true),
+          _buildListTile(AppLocalizations.of(context)!.heartbeatLabel, Preferences.heartbeat, true),
           SwitchListTile(
             title: Text(AppLocalizations.of(context)!.advancedLabel),
             value: advanced,
@@ -193,7 +170,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: Preferences.instance.getBool(Preferences.buffer) ?? true,
               onChanged: (value) async {
                 await Preferences.instance.setBool(Preferences.buffer, value);
-                await GeolocationService.restartIfTracking();
+                await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+                if (!mounted) return;
                 setState(() {});
               },
             ),
@@ -203,7 +181,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: Preferences.instance.getBool(Preferences.wakelock) ?? false,
               onChanged: (value) async {
                 await Preferences.instance.setBool(Preferences.wakelock, value);
-                await GeolocationService.restartIfTracking();
+                await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+                if (!mounted) return;
                 setState(() {});
               },
             ),
@@ -213,7 +192,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
               value: Preferences.instance.getBool(Preferences.stopDetection) ?? true,
               onChanged: (value) async {
                 await Preferences.instance.setBool(Preferences.stopDetection, value);
-                await GeolocationService.restartIfTracking();
+                await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+                if (!mounted) return;
+                setState(() {});
+              },
+            ),
+          if (advanced && Platform.isAndroid)
+            SwitchListTile(
+              title: Text(AppLocalizations.of(context)!.preferPlatformProvidersLabel),
+              value: Preferences.instance.getBool(Preferences.preferPlatformProviders) ?? false,
+              onChanged: (value) async {
+                await Preferences.instance.setBool(Preferences.preferPlatformProviders, value);
+                await GeolocationService.tracker.setConfig(Preferences.buildConfig());
+                if (!mounted) return;
                 setState(() {});
               },
             ),
@@ -224,6 +215,66 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
+    this.title,
+    this.labelText,
+    this.initialValue = '',
+    this.isInt = false,
+    this.obscureText = false,
+  });
+
+  final String? title;
+  final String? labelText;
+  final String initialValue;
+  final bool isInt;
+  final bool obscureText;
+
+  @override
+  State<_TextInputDialog> createState() => _TextInputDialogState();
+}
+
+class _TextInputDialogState extends State<_TextInputDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      scrollable: true,
+      title: widget.title != null ? Text(widget.title!) : null,
+      content: TextField(
+        controller: _controller,
+        obscureText: widget.obscureText,
+        decoration: widget.labelText != null ? InputDecoration(labelText: widget.labelText) : null,
+        keyboardType: widget.isInt ? TextInputType.number : TextInputType.text,
+        inputFormatters: widget.isInt ? [FilteringTextInputFormatter.digitsOnly] : [],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(AppLocalizations.of(context)!.cancelButton),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: Text(AppLocalizations.of(context)!.saveButton),
+        ),
+      ],
     );
   }
 }

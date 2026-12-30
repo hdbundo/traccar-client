@@ -1,20 +1,20 @@
 import AppIntents
-import UIKit
+import TraccarClientSDK
 
-@available(iOS 16.0, *)
-@MainActor
-private func openAction(_ name: String) async {
-    await UIApplication.shared.open(URL(string: "org.traccar.client://action/\(name)")!)
+private func checkPassword() throws {
+    guard UserDefaults.standard.string(forKey: "password") == nil else {
+        throw NSError(domain: "TraccarClient", code: 1, userInfo: [NSLocalizedDescriptionKey: "Use app to change tracking"])
+    }
 }
 
 @available(iOS 16.0, *)
 struct StartTrackingIntent: AppIntent {
     static var title: LocalizedStringResource = "Start Tracking"
     static var description = IntentDescription("Start continuous location tracking")
-    static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {
-        await openAction("start")
+        try checkPassword()
+        try await TrackerKt.sharedTracker()?.start()
         return .result()
     }
 }
@@ -23,10 +23,10 @@ struct StartTrackingIntent: AppIntent {
 struct StopTrackingIntent: AppIntent {
     static var title: LocalizedStringResource = "Stop Tracking"
     static var description = IntentDescription("Stop continuous location tracking")
-    static var openAppWhenRun: Bool = true
 
     func perform() async throws -> some IntentResult {
-        await openAction("stop")
+        try checkPassword()
+        try await TrackerKt.sharedTracker()?.stop()
         return .result()
     }
 }

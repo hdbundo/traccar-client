@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart';
@@ -41,21 +42,29 @@ class _StatusScreenState extends State<StatusScreen> {
 
   Future<void> _refreshLogs() async {
     final logs = await GeolocationService.tracker.getLogs();
+    if (!mounted) return;
     setState(() {
       _logs = logs.reversed.toList(growable: false);
     });
   }
 
   Future<void> _shareLogs() async {
+    if (_logs.isEmpty) return;
     final text = _logs.reversed.map((entry) {
       final t = DateTime.fromMillisecondsSinceEpoch(entry.time);
       return '${_fullFormat.format(t)} ${entry.message}';
     }).join('\n');
-    await SharePlus.instance.share(ShareParams(text: text));
+    final box = context.findRenderObject() as RenderBox;
+    await SharePlus.instance.share(ShareParams(
+      files: [XFile.fromData(utf8.encode(text), mimeType: 'text/plain')],
+      fileNameOverrides: const ['logs.txt'],
+      sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+    ));
   }
 
   Future<void> _clearLogs() async {
     await GeolocationService.tracker.clearLogs();
+    if (!mounted) return;
     setState(() => _logs = const []);
   }
 

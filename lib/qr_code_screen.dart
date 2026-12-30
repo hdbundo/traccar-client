@@ -1,5 +1,5 @@
 import 'package:app_settings/app_settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'configuration_service.dart';
@@ -30,8 +30,8 @@ class _QrCodeScreenState extends State<QrCodeScreen> {
 
   void _onDetect(BarcodeCapture capture) async {
     if (_scanned) return;
-    final barcode = capture.barcodes.first;
-    final rawValue = barcode.rawValue;
+    final barcode = capture.barcodes.firstOrNull;
+    final rawValue = barcode?.rawValue;
     if (rawValue == null) return;
     final uri = Uri.tryParse(rawValue);
     if (uri == null || uri.scheme.isEmpty) return;

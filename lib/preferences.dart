@@ -15,9 +15,11 @@ class Preferences {
   static const String distance = 'distance';
   static const String interval = 'interval';
   static const String angle = 'angle';
+  static const String heartbeat = 'heartbeat';
   static const String buffer = 'buffer';
   static const String wakelock = 'wakelock';
   static const String stopDetection = 'stop_detection';
+  static const String preferPlatformProviders = 'prefer_platform_providers';
   static const String password = 'password';
 
   static Future<void> init() async {
@@ -32,10 +34,17 @@ class Preferences {
           : SharedPreferencesOptions(),
       cacheOptions: SharedPreferencesWithCacheOptions(
         allowList: {
-          id, url, accuracy, distance, interval, angle, buffer, wakelock, stopDetection, password,
+          id, url, accuracy, distance, interval, angle, heartbeat, buffer, wakelock, stopDetection, preferPlatformProviders, password,
         },
       ),
     );
+    if (Platform.isAndroid) {
+      for (final key in {interval, distance, angle, heartbeat}) {
+        if (instance.get(key) is String) {
+          await instance.setInt(key, int.tryParse(instance.getString(key) ?? '') ?? 0);
+        }
+      }
+    }
     if (instance.getString(id) == null) {
       await instance.setString(id, (Random().nextInt(90000000) + 10000000).toString());
       await instance.setString(url, 'http://demo.traccar.org:5055');
@@ -61,10 +70,12 @@ class Preferences {
         distanceMeters: instance.getInt(distance) ?? 75,
         intervalSeconds: instance.getInt(interval) ?? 300,
         angleDegrees: instance.getInt(angle) ?? 0,
+        heartbeatIntervalSeconds: instance.getInt(heartbeat) ?? 0,
         stopDetection: instance.getBool(stopDetection) ?? true,
       ),
       wakeLock: instance.getBool(wakelock) ?? false,
       buffer: instance.getBool(buffer) ?? true,
+      preferPlatformProviders: instance.getBool(preferPlatformProviders) ?? false,
     );
   }
 }
